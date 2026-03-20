@@ -62,9 +62,10 @@ The parts you'll actually care about are the last few lines:
       pkgs-unstable = inputs.nixpkgs-unstable.legacyPackages.${system};
     in
     inputs.inthesky.lib.mkFlake {
-      inherit system pkgs pkgs-unstable;
+      inherit system pkgs;
       home-manager = inputs.home-manager;
       userPartitionMount = "/data";
+      extraArgs = { inherit pkgs-unstable; };
       systemConfig = import ./system.nix;
       sharedHomeConfig = ./home.nix;
       userConfig = ./users;

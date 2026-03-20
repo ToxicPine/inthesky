@@ -11,13 +11,13 @@
       lib.mkFlake =
         {
           pkgs,
-          pkgs-unstable ? pkgs,
           home-manager,
           system,
           userPartitionMount,
           systemConfig,
           sharedHomeConfig,
           userConfig,
+          extraArgs ? { },
         }:
         let
           mkScript =
@@ -52,7 +52,7 @@
             else
               userConfig;
 
-          sysConfig = systemConfig { inherit pkgs pkgs-unstable mkScript; };
+          sysConfig = systemConfig (extraArgs // { inherit pkgs mkScript; });
 
           resolveCommand =
             {
@@ -80,7 +80,7 @@
             username:
             home-manager.lib.homeManagerConfiguration {
               inherit pkgs;
-              extraSpecialArgs = { inherit pkgs-unstable; };
+              extraSpecialArgs = extraArgs;
               modules =
                 (if builtins.isList sharedHomeConfig then sharedHomeConfig else [ sharedHomeConfig ])
                 ++ [
