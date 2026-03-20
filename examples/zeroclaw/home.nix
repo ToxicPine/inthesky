@@ -1,4 +1,4 @@
-{ pkgs, pkgs-unstable, ... }:
+{ pkgs, zeroclaw, ... }:
 
 {
   home.stateVersion = "25.11";
@@ -16,25 +16,17 @@
 
   home.packages =
     (with pkgs; [
-      bun
       curl
       gh
       git
       htop
-      nodejs
       openssh
-      flyctl
-      deno
       tmux
       vim
     ])
-    ++ (with pkgs-unstable; [
-      opencode
-    ]);
+    ++ [ zeroclaw ];
 
-  programs.git = {
-    enable = true;
-  };
+  programs.git.enable = true;
 
   programs.tmux = {
     enable = true;

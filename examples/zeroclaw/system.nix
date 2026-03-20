@@ -1,28 +1,23 @@
-{ pkgs, pkgs-unstable, mkScript, ... }:
+{ pkgs, pkgs-unstable, zeroclaw, mkScript, ... }:
 
 {
-  imageName = "lazycoder";
+  imageName = "zeroclaw";
 
   config = {
     ExposedPorts = {
-      "3000/tcp" = { };
+      "42617/tcp" = { };
     };
   };
 
   entrypoint = {
-    name = "opencode";
-    command = pkgs-unstable.opencode;
-    args = [ "web" "--hostname" "0.0.0.0" "--port" "3000" "--cors" "*" ];
+    name = "zeroclawlabs";
+    command = zeroclaw;
+    args = [ "daemon" ];
     user = "user";
   };
 
   daemons = [
-    # command = a derivation with bin/${name}, or a .nix path that produces one
-    # use mkScript for simple shell scripts, or point to a .nix for full control
-    # optional: args = [ "--flag" "value" ];
     { name = "user-rebuild"; command = mkScript ./lib/user-rebuild.sh; user = "*"; }
-    { name = "setup-opencode-agenda"; command = mkScript ./lib/setup-opencode-agenda.sh; user = "*"; }
-    { name = "setup-ambit-cli"; command = mkScript ./lib/setup-ambit-cli.sh; user = "*"; }
   ];
 
   packages = with pkgs; [
