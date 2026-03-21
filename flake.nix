@@ -16,6 +16,9 @@
           sharedHomeConfig,
           userConfig,
           extraArgs ? { },
+          flakeRoot ? null,
+          flakeInclude ? [ "*.nix" "*.sh" "flake.lock" ],
+          flakeExclude ? [ ],
         }:
         let
           mkScript =
@@ -31,6 +34,50 @@
               runtimeInputs = attrs.deps or [ ];
               text = builtins.readFile attrs.script;
             };
+
+          # Recursively collect files from flakeRoot matching include globs
+          matchesGlob = pattern: name:
+            let
+              # Simple glob: "*.ext" matches any file ending in .ext
+              ext = builtins.substring 2 (builtins.stringLength pattern) pattern;
+              isWildcard = builtins.substring 0 2 pattern == "*.";
+            in
+            if isWildcard then
+              let
+                nameLen = builtins.stringLength name;
+                extLen = builtins.stringLength ext;
+              in
+              nameLen >= extLen + 1
+              && builtins.substring (nameLen - extLen) extLen name == ext
+            else
+              name == pattern;
+
+          matchesAny = patterns: name:
+            builtins.any (p: matchesGlob p name) patterns;
+
+          collectFlakeFiles = dir: prefix:
+            let
+              entries = builtins.readDir dir;
+              names = builtins.attrNames entries;
+            in
+            builtins.concatMap (name:
+              let
+                type = entries.${name};
+                relPath = if prefix == "" then name else "${prefix}/${name}";
+              in
+              if type == "directory" then
+                collectFlakeFiles (dir + "/${name}") relPath
+              else if (matchesAny flakeInclude name) && !(matchesAny flakeExclude name) then
+                [{ name = relPath; path = dir + "/${name}"; }]
+              else
+                []
+            ) names;
+
+          flakeConfigSources =
+            if flakeRoot != null then
+              collectFlakeFiles flakeRoot ""
+            else
+              [];
 
           # Load user config: path to directory (per-file) or attrset
           loadedUsers =
@@ -130,16 +177,7 @@
             ociConfig = mergedOciConfig;
             homeActivationPackages = builtins.mapAttrs (_: hc: hc.activationPackage) homeConfigurations;
             entrypoint = pkgs.writeShellScript "entrypoint" (builtins.readFile ./lib/entrypoint.sh);
-            configSources = [
-              {
-                name = "lib/image.nix";
-                path = ./lib/image.nix;
-              }
-              {
-                name = "lib/entrypoint.sh";
-                path = ./lib/entrypoint.sh;
-              }
-            ];
+            configSources = flakeConfigSources;
           };
         in
         {

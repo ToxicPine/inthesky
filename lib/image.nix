@@ -75,7 +75,7 @@ pkgs.dockerTools.buildLayeredImageWithNixDb {
   ++ (builtins.attrValues homeActivationPackages);
 
   fakeRootCommands = ''
-    mkdir -p etc/nixcfg/lib etc/nix
+    mkdir -p etc/nixcfg etc/nix
     cp ${passwdFile} etc/passwd
     cp ${groupFile} etc/group
     cp ${usersJson} etc/users.json
@@ -88,7 +88,7 @@ pkgs.dockerTools.buildLayeredImageWithNixDb {
     mkdir -p usr/bin
     ln -s ${pkgs.coreutils}/bin/env usr/bin/env
 
-    ${builtins.concatStringsSep "\n" (map (src: "cp ${src.path} etc/nixcfg/${src.name}") configSources)}
+    ${builtins.concatStringsSep "\n" (map (src: "mkdir -p etc/nixcfg/$(dirname ${src.name}) && cp ${src.path} etc/nixcfg/${src.name}") configSources)}
 
     ${builtins.concatStringsSep "\n" (
       map (u: ''
