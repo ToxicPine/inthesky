@@ -1,7 +1,7 @@
 { pkgs, pkgs-unstable, zeroclaw, mkScript, ... }:
 
 {
-  imageName = "zeroclaw";
+  imageName = "registry.fly.io/zeroclaw-3iyz8v83";
 
   config = {
     ExposedPorts = {
@@ -10,7 +10,7 @@
   };
 
   entrypoint = {
-    name = "zeroclawlabs";
+    name = "zeroclaw";
     command = zeroclaw;
     args = [ "daemon" ];
     user = "user";

@@ -1,0 +1,23 @@
+app = "zeroclaw-3iyz8v83"
+primary_region = "iad"
+
+[build]
+  image = "registry.fly.io/zeroclaw-3iyz8v83:latest"
+
+[env]
+  ZEROCLAW_ALLOW_PUBLIC_BIND = "true"
+  ZEROCLAW_GATEWAY_HOST = "0.0.0.0"
+  ZEROCLAW_GATEWAY_PORT = "42617"
+
+[mounts]
+  source = "zeroclaw_data"
+  destination = "/data"
+
+[[services]]
+  internal_port = 42617
+  protocol = "tcp"
+  auto_stop_machines = "off"
+  auto_start_machines = false
+
+  [[services.ports]]
+    port = 80

@@ -1,6 +1,5 @@
 {
   pkgs,
-  nix2container,
   users,
   system,
   ociConfig,
@@ -12,8 +11,6 @@
 }:
 
 let
-  n2c = nix2container.packages.${pkgs.system}.nix2container;
-
   nixbldCount = 10;
 
   userList = builtins.attrValues (
@@ -63,64 +60,47 @@ let
   }));
 
   daemonsJson = pkgs.writeText "daemons.json" (builtins.toJSON system.daemons);
-
-  # All config/metadata files assembled into a single derivation
-  configTree = pkgs.runCommand "inthesky-config" { } ''
-    mkdir -p $out/etc/nixcfg/lib $out/etc/nix
-    mkdir -p $out/usr/bin
-    mkdir -p $out/nix/var/nix/daemon-socket
-
-    cp ${passwdFile} $out/etc/passwd
-    cp ${groupFile} $out/etc/group
-    cp ${usersJson} $out/etc/users.json
-    cp ${activationsJson} $out/etc/activations.json
-    cp ${entrypointJson} $out/etc/entrypoint.json
-    cp ${daemonsJson} $out/etc/daemons.json
-    echo -e "experimental-features = nix-command flakes\nsandbox = false" > $out/etc/nix/nix.conf
-
-    ln -s ${pkgs.coreutils}/bin/env $out/usr/bin/env
-
-    ${builtins.concatStringsSep "\n" (map (src: "cp ${src.path} $out/etc/nixcfg/${src.name}") configSources)}
-
-    ${builtins.concatStringsSep "\n" (
-      map (u: "mkdir -p $out/home/${u.name}") userList
-    )}
-
-    mkdir -p $out${userPartitionMount} $out/tmp
-    chmod 1777 $out/tmp
-  '';
-
-  # Permissions for directories that need specific ownership
-  perms =
-    map (u: {
-      path = configTree;
-      regex = "/home/${u.name}";
-      mode = "0755";
-      uid = u.uid;
-      gid = u.uid;
-    }) userList;
 in
 
-n2c.buildImage {
+pkgs.dockerTools.buildLayeredImageWithNixDb {
   name = imageName;
   tag = "latest";
   maxLayers = 125;
 
-  copyToRoot = [
-    (pkgs.buildEnv {
-      name = "image-root";
-      paths = [
-        pkgs.dockerTools.binSh
-        pkgs.dockerTools.caCertificates
-        configTree
-      ]
-      ++ system.packages
-      ++ (builtins.attrValues homeActivationPackages);
-      pathsToLink = [ "/" ];
-    })
-  ];
+  contents = [
+    pkgs.dockerTools.binSh
+    pkgs.dockerTools.caCertificates
+  ]
+  ++ system.packages
+  ++ (builtins.attrValues homeActivationPackages);
 
-  inherit perms;
+  fakeRootCommands = ''
+    mkdir -p etc/nixcfg/lib etc/nix
+    cp ${passwdFile} etc/passwd
+    cp ${groupFile} etc/group
+    cp ${usersJson} etc/users.json
+    cp ${activationsJson} etc/activations.json
+    cp ${entrypointJson} etc/entrypoint.json
+    cp ${daemonsJson} etc/daemons.json
+    echo -e "experimental-features = nix-command flakes\nsandbox = false" > etc/nix/nix.conf
+
+    mkdir -p nix/var/nix/daemon-socket
+    mkdir -p usr/bin
+    ln -s ${pkgs.coreutils}/bin/env usr/bin/env
+
+    ${builtins.concatStringsSep "\n" (map (src: "cp ${src.path} etc/nixcfg/${src.name}") configSources)}
+
+    ${builtins.concatStringsSep "\n" (
+      map (u: ''
+        mkdir -p home/${u.name}
+        chown ${toString u.uid}:${toString u.uid} home/${u.name}
+      '') userList
+    )}
+
+    mkdir -p .${userPartitionMount} tmp
+    chmod 1777 tmp
+  '';
+  enableFakechroot = true;
 
   config = ociConfig // {
     Entrypoint = [ "${entrypoint}" ];

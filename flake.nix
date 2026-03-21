@@ -1,12 +1,10 @@
 {
   description = "inthesky — container image infrastructure for NixOS + Home Manager on Fly.io";
 
-  inputs = {
-    nix2container.url = "github:nlewo/nix2container";
-  };
+  inputs = { };
 
   outputs =
-    { self, nix2container, ... }:
+    { self, ... }:
     {
       lib.mkFlake =
         {
@@ -125,7 +123,7 @@
           };
 
           image = import ./lib/image.nix {
-            inherit pkgs nix2container userPartitionMount;
+            inherit pkgs userPartitionMount;
             users = loadedUsers;
             imageName = sysConfig.imageName;
             system = resolvedSystem;

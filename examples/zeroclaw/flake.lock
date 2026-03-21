@@ -26,14 +26,18 @@
         "nix2container": "nix2container"
       },
       "locked": {
-        "path": "../../",
-        "type": "path"
+        "lastModified": 1774036050,
+        "narHash": "sha256-yus6TsBOMt+FifKRKITJAV2/7dpBBVAPk+5mUUVJjfk=",
+        "owner": "toxicpine",
+        "repo": "inthesky",
+        "rev": "7221dce11fbe8193917e96eb9d2ffd14c67fb54f",
+        "type": "github"
       },
       "original": {
-        "path": "../../",
-        "type": "path"
-      },
-      "parent": []
+        "owner": "toxicpine",
+        "repo": "inthesky",
+        "type": "github"
+      }
     },
     "nix2container": {
       "inputs": {
