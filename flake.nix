@@ -108,8 +108,15 @@
             }:
             let
               drv = if builtins.isPath command then import command { inherit pkgs; } else command;
+              program =
+                if drv ? meta && drv.meta ? mainProgram && drv.meta.mainProgram != null then
+                  drv.meta.mainProgram
+                else if drv ? pname then
+                  drv.pname
+                else
+                  name;
             in
-            [ "${drv}/bin/${name}" ] ++ args;
+            [ "${drv}/bin/${program}" ] ++ args;
 
           resolveDaemons =
             daemons:
